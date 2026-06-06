@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CookPlan — Personalised Cooking To-Do List</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --ink: #2b2b2b;
+    --muted: #777;
+    --accent: #e07a3f;
+    --accent-dark: #c4622a;
+    --green: #4a8f5b;
+    --green-bg: #e8f3ea;
+    --red: #c0392b;
+    --red-bg: #fbeae8;
+    --line: #ece8e0;
+    --shadow: 0 2px 14px rgba(0,0,0,.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    padding: 28px 20px;
+    text-align: center;
+  }
+  header h1 { margin: 0; font-size: 1.9rem; letter-spacing: -.5px; }
+  header p { margin: 6px 0 0; opacity: .92; font-size: .95rem; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 22px;
+  }
+  h2 { margin: 0 0 16px; font-size: 1.25rem; }
+  h3 { margin: 0 0 10px; font-size: 1.05rem; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; font-size: .9rem; }
+  .field { margin-bottom: 18px; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 1rem;
+    background: #fff;
+    color: var(--ink);
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row > .field { flex: 1; min-width: 180px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border: 1px solid var(--line);
+    border-radius: 999px; cursor: pointer; user-select: none;
+    background: #fff; font-size: .9rem; transition: all .15s;
+  }
+  .chip input { width: auto; margin: 0; accent-color: var(--accent); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary {
+    background: var(--accent); color: #fff; border: none;
+    padding: 13px 26px; border-radius: 10px; font-size: 1.05rem;
+    font-weight: 700; cursor: pointer; transition: background .15s;
+  }
+  button.primary:hover { background: var(--accent-dark); }
+  .hidden { display: none; }
+
+  .meals { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .meal {
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .meal .head { background: var(--green-bg); padding: 12px 14px; }
+  .meal .head .slot { font-size: .72rem; text-transform: uppercase; letter-spacing: .8px; color: var(--green); font-weight: 700; }
+  .meal .head .name { font-weight: 700; font-size: 1.02rem; }
+  .meal .body { padding: 12px 14px; font-size: .9rem; }
+  .meal .meta { color: var(--muted); font-size: .82rem; margin-bottom: 8px; }
+  .todo { list-style: none; padding: 0; margin: 0; }
+  .todo li { display: flex; gap: 9px; align-items: flex-start; padding: 5px 0; }
+  .todo input { width: auto; margin: 3px 0 0; accent-color: var(--green); }
+  .todo label { font-weight: 400; margin: 0; cursor: pointer; }
+  .todo .done { text-decoration: line-through; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tfoot td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom: none; }
+
+  /* Grocery list */
+  .grocery-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .grocery-head h2 { margin: 0; }
+  .grocery-progress { font-size: .82rem; font-weight: 600; color: var(--green); background: var(--green-bg); padding: 4px 12px; border-radius: 999px; }
+  .grocery-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+  .grocery-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 11px 13px; border: 1px solid var(--line); border-radius: 11px;
+    background: #fff; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .grocery-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .grocery-item input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--green); cursor: pointer; margin: 0; }
+  .grocery-item .gi-name { flex: 1; font-weight: 600; font-size: .92rem; }
+  .grocery-item .gi-qty {
+    font-size: .78rem; color: var(--muted); background: var(--bg);
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .grocery-item.checked { background: var(--green-bg); border-color: var(--green); }
+  .grocery-item.checked .gi-name { text-decoration: line-through; color: var(--muted); }
+  .grocery-foot {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: .98rem;
+  }
+
+  .sub { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .sub:last-child { border-bottom: none; }
+  .sub .from { font-weight: 600; }
+  .sub .arrow { color: var(--accent); margin: 0 6px; }
+  .sub .why { color: var(--muted); font-size: .82rem; }
+
+  .budget-banner { padding: 16px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+  .budget-banner.ok { background: var(--green-bg); color: var(--green); }
+  .budget-banner.over { background: var(--red-bg); color: var(--red); }
+  .budget-banner .big { font-size: 1.5rem; }
+  .bar { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 12px 0 4px; }
+  .bar > span { display: block; height: 100%; background: var(--green); transition: width .4s; }
+  .bar > span.over { background: var(--red); }
+  .tips { margin: 12px 0 0; padding-left: 20px; font-size: .9rem; color: var(--ink); }
+  .tips li { margin-bottom: 5px; }
+  .secondary {
+    background: none; border: 1px solid var(--line); color: var(--ink);
+    padding: 10px 18px; border-radius: 9px; cursor: pointer; font-size: .92rem;
+  }
+  .secondary:hover { background: var(--bg); }
+  .pill { display:inline-block; background: var(--green-bg); color: var(--green); padding: 2px 10px; border-radius: 999px; font-size:.78rem; font-weight:600; margin-left:6px;}
+  .muted { color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 CookPlan</h1>
+  <p>Your personalised cooking to-do list — meals, groceries, substitutions &amp; budget</p>
+</header>
+
+<div class="wrap">
+  <!-- ============ INPUT FORM ============ -->
+  <form id="planForm" class="card">
+    <h2>Tell us about you</h2>
+    <div class="row">
+      <div class="field">
+        <label for="people">How many people?</label>
+        <input type="number" id="people" min="1" max="12" value="2" />
+      </div>
+      <div class="field">
+        <label for="days">Plan for how many days?</label>
+        <input type="number" id="days" min="1" max="7" value="3" />
+      </div>
+      <div class="field">
+        <label for="budget">Total budget (₹)</label>
+        <input type="number" id="budget" min="0" step="50" value="5000" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Dietary restrictions <span class="muted">(select all that apply)</span></label>
+      <div class="chips" id="dietChips"></div>
+    </div>
+
+    <div class="field">
+      <label for="allergies">Other ingredients to avoid <span class="muted">(comma-separated, e.g. peanuts, shellfish)</span></label>
+      <input type="text" id="allergies" placeholder="peanuts, mushrooms" />
+    </div>
+
+    <button type="submit" class="primary">Build my cooking plan →</button>
+  </form>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="results" class="hidden">
+
+    <div class="card">
+      <h2>📅 Meal Plan <span id="planSummary" class="muted"></span></h2>
+      <div id="mealPlan" class="meals"></div>
+    </div>
+
+    <div class="card">
+      <h2>💰 Budget Feasibility</h2>
+      <div id="budgetBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="grocery-head">
+        <h2>🛒 Grocery List</h2>
+        <span id="groceryProgress" class="grocery-progress"></span>
+      </div>
+      <p class="muted">Tap items as you shop. Quantities scaled to your household &amp; days.</p>
+      <div id="groceryList" class="grocery-list"></div>
+      <div class="grocery-foot">
+        <span id="groceryCount" class="muted"></span>
+        <span>Estimated total: <strong id="groceryTotal"></strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🔄 Smart Substitutions</h2>
+      <p class="muted">Swaps that fit your restrictions or cut cost — without ruining the dish.</p>
+      <div id="subsBox"></div>
+    </div>
+
+    <button class="secondary" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Edit my preferences</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA: recipe library with tags, ingredients, and costs.
+   Costs are rough per-serving USD estimates.
+   ========================================================= */
+const DIETS = [
+  { id: "vegetarian", label: "🥗 Vegetarian" },
+  { id: "vegan",      label: "🌱 Vegan" },
+  { id: "gluten-free",label: "🌾 Gluten-free" },
+  { id: "dairy-free", label: "🥛 Dairy-free" },
+  { id: "nut-free",   label: "🥜 Nut-free" },
+  { id: "low-carb",   label: "🍞 Low-carb" },
+  { id: "pescatarian",label: "🐟 Pescatarian" },
+];
+
+// Each ingredient: name, qty per serving, unit, cost per serving ($)
+const RECIPES = [
+  // ---- BREAKFAST ----
+  { slot:"breakfast", name:"Oatmeal with Banana & Berries", time:"10 min",
+    tags:["vegetarian","vegan","dairy-free","nut-free","pescatarian"],
+    steps:["Boil oats in water/plant milk","Slice banana, add berries","Sweeten to taste"],
+    ing:[ ["Rolled oats",0.06,"kg",0.30],["Banana",1,"pc",0.25],["Mixed berries",0.05,"kg",0.80],["Plant milk",0.15,"L",0.40] ] },
+  { slot:"breakfast", name:"Veggie Scrambled Eggs", time:"15 min",
+    tags:["vegetarian","gluten-free","nut-free","low-carb","pescatarian"],
+    steps:["Whisk eggs","Sauté peppers & spinach","Scramble together, season"],
+    ing:[ ["Eggs",2,"pc",0.60],["Bell pepper",0.5,"pc",0.45],["Spinach",0.04,"kg",0.35],["Butter",0.01,"kg",0.20] ] },
+  { slot:"breakfast", name:"Tofu Scramble", time:"15 min",
+    tags:["vegetarian","vegan","gluten-free","dairy-free","nut-free","low-carb","pescatarian"],
+    steps:["Crumble tofu","Sauté with turmeric & veg","Season with salt"],
+    ing:[ ["Firm tofu",0.12,"kg",0.70],["Bell pepper",0.5,"pc",0.45],["Spinach",0.04,"kg",0.35],["Olive oil",0.01,"L",0.15] ] },
+  { slot:"breakfast", name:"Greek Yogurt Parfait", time:"5 min",
+    tags:["vegetarian","gluten-free","nut-free","pescatarian"],
+    steps:["Layer yogurt & granola","Top with honey & berries"],
+    ing:[ ["Greek yogurt",0.15,"kg",0.70],["Granola",0.04,"kg",0.50],["Mixed berries",0.05,"kg",0.80],["Honey",0.01,"kg",0.20] ] },
+
+  // ---- LUNCH ----
+  { slot:"lunch", name:"Chickpea & Veg Buddha Bowl", time:"20 min",
+    tags:["vegetarian","vegan","gluten-free","dairy-free","nut-free","pescatarian"],
+    steps:["Roast chickpeas & veg","Cook rice","Assemble bowl with dressing"],
+    ing:[ ["Chickpeas",0.1,"kg",0.55],["Brown rice",0.08,"kg",0.40],["Mixed veg",0.15,"kg",0.90],["Olive oil",0.01,"L",0.15] ] },
+  { slot:"lunch", name:"Grilled Chicken Salad", time:"20 min",
+    tags:["gluten-free","dairy-free","nut-free","low-carb"],
+    steps:["Grill chicken","Toss greens & tomato","Add vinaigrette"],
+    ing:[ ["Chicken breast",0.15,"kg",1.40],["Mixed greens",0.08,"kg",0.70],["Tomato",1,"pc",0.40],["Olive oil",0.01,"L",0.15] ] },
+  { slot:"lunch", name:"Lentil Soup with Bread", time:"30 min",
+    tags:["vegetarian","vegan","dairy-free","nut-free","pescatarian"],
+    steps:["Sauté onion & carrot","Add lentils & stock","Simmer, serve with bread"],
+    ing:[ ["Red lentils",0.09,"kg",0.45],["Carrot",1,"pc",0.20],["Onion",0.5,"pc",0.15],["Bread",2,"slice",0.40] ] },
+  { slot:"lunch", name:"Tuna & White Bean Salad", time:"15 min",
+    tags:["gluten-free","dairy-free","nut-free","low-carb","pescatarian"],
+    steps:["Drain tuna & beans","Mix with greens & lemon","Season"],
+    ing:[ ["Canned tuna",0.1,"kg",1.10],["White beans",0.1,"kg",0.50],["Mixed greens",0.08,"kg",0.70],["Lemon",0.5,"pc",0.20] ] },
+
+  // ---- DINNER ----
+  { slot:"dinner", name:"Veggie Stir-Fry with Rice", time:"25 min",
+    tags:["vegetarian","vegan","dairy-free","nut-free","pescatarian"],
+    steps:["Cook rice","Stir-fry veg with soy & ginger","Combine"],
+    ing:[ ["Mixed veg",0.18,"kg",1.05],["White rice",0.08,"kg",0.35],["Soy sauce",0.02,"L",0.20],["Ginger/garlic",0.01,"kg",0.20] ] },
+  { slot:"dinner", name:"Baked Salmon with Veg", time:"30 min",
+    tags:["gluten-free","dairy-free","nut-free","low-carb","pescatarian"],
+    steps:["Season salmon","Roast with seasonal veg","Serve"],
+    ing:[ ["Salmon fillet",0.15,"kg",2.40],["Broccoli",0.12,"kg",0.70],["Potato",0.12,"kg",0.35],["Olive oil",0.01,"L",0.15] ] },
+  { slot:"dinner", name:"Chicken & Veg Curry with Rice", time:"35 min",
+    tags:["gluten-free","dairy-free","nut-free"],
+    steps:["Brown chicken","Add curry paste & coconut milk","Simmer with veg, serve over rice"],
+    ing:[ ["Chicken thigh",0.15,"kg",1.10],["Coconut milk",0.1,"L",0.55],["Mixed veg",0.12,"kg",0.70],["White rice",0.08,"kg",0.35] ] },
+  { slot:"dinner", name:"Black Bean Tacos", time:"20 min",
+    tags:["vegetarian","vegan","dairy-free","nut-free","pescatarian"],
+    steps:["Warm tortillas","Cook spiced black beans","Top with salsa & avocado"],
+    ing:[ ["Black beans",0.12,"kg",0.55],["Corn tortillas",3,"pc",0.45],["Avocado",0.5,"pc",0.55],["Salsa",0.05,"kg",0.35] ] },
+  { slot:"dinner", name:"Tofu & Vegetable Curry with Rice", time:"30 min",
+    tags:["vegetarian","vegan","gluten-free","dairy-free","nut-free","pescatarian"],
+    steps:["Sear tofu","Add curry paste & coconut milk","Simmer with veg, serve over rice"],
+    ing:[ ["Firm tofu",0.13,"kg",0.75],["Coconut milk",0.1,"L",0.55],["Mixed veg",0.12,"kg",0.70],["White rice",0.08,"kg",0.35] ] },
+];
+
+// Substitution knowledge base. Triggered by a restriction or for cost-cutting.
+const SUB_RULES = [
+  { ingredient:"Eggs",          when:["vegan"],                  to:"Mashed banana or flax egg", why:"egg-free binding" },
+  { ingredient:"Butter",        when:["vegan","dairy-free"],     to:"Olive or coconut oil",       why:"dairy-free fat" },
+  { ingredient:"Greek yogurt",  when:["vegan","dairy-free"],     to:"Coconut or soy yogurt",      why:"plant-based" },
+  { ingredient:"Plant milk",    when:[],                         to:"Dairy milk (if not restricted)", why:"often cheaper" },
+  { ingredient:"Bread",         when:["gluten-free"],            to:"Gluten-free bread or rice cakes", why:"no gluten" },
+  { ingredient:"Soy sauce",     when:["gluten-free"],            to:"Tamari",                     why:"gluten-free soy sauce" },
+  { ingredient:"Corn tortillas",when:["gluten-free"],            to:"(already gluten-free) ✓",    why:"naturally GF" },
+  { ingredient:"Chicken breast",when:[],                         to:"Thigh or canned beans",      why:"cut cost ~40%" },
+  { ingredient:"Salmon fillet", when:[],                         to:"Canned salmon or mackerel",  why:"cut cost ~50%" },
+  { ingredient:"Mixed berries", when:[],                         to:"Frozen berries",             why:"cheaper, less waste" },
+  { ingredient:"Granola",       when:["nut-free"],               to:"Nut-free granola or oats",   why:"avoid nuts" },
+];
+
+/* =========================================================
+   BUILD INPUT UI
+   ========================================================= */
+const dietChips = document.getElementById("dietChips");
+DIETS.forEach(d => {
+  const lbl = document.createElement("label");
+  lbl.className = "chip";
+  lbl.innerHTML = `<input type="checkbox" value="${d.id}"> ${d.label}`;
+  const cb = lbl.querySelector("input");
+  cb.addEventListener("change", () => lbl.classList.toggle("active", cb.checked));
+  dietChips.appendChild(lbl);
+});
+
+/* =========================================================
+   CORE LOGIC
+   ========================================================= */
+function getSelectedDiets() {
+  return [...dietChips.querySelectorAll("input:checked")].map(c => c.value);
+}
+
+function recipeMatches(recipe, diets, allergies) {
+  // Must satisfy every selected diet tag
+  for (const d of diets) {
+    if (!recipe.tags.includes(d)) return false;
+  }
+  // Must not contain any avoided ingredient (substring match)
+  const text = recipe.ing.map(i => i[0].toLowerCase()).join(" ") + " " + recipe.name.toLowerCase();
+  for (const a of allergies) {
+    if (a && text.includes(a)) return false;
+  }
+  return true;
+}
+
+function pick(arr, n) {
+  // Cycle through available recipes to fill n days without repeating too soon
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(arr[i % arr.length]);
+  return out;
+}
+
+function buildPlan() {
+  const people = Math.max(1, +document.getElementById("people").value || 1);
+  const days   = Math.max(1, +document.getElementById("days").value || 1);
+  // User enters budget in INR; convert to the USD base used by recipe costs.
+  const budget = Math.max(0, +document.getElementById("budget").value || 0) / INR_RATE;
+  const diets  = getSelectedDiets();
+  const allergies = document.getElementById("allergies").value
+    .toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+
+  const scale = people; // qty multiplier per serving
+
+  // Filter recipes per slot
+  const slots = ["breakfast","lunch","dinner"];
+  const chosenBySlot = {};
+  let feasible = true;
+  slots.forEach(slot => {
+    const avail = RECIPES.filter(r => r.slot === slot && recipeMatches(r, diets, allergies));
+    if (avail.length === 0) feasible = false;
+    chosenBySlot[slot] = avail.length ? pick(avail, days) : [];
+  });
+
+  if (!feasible) {
+    renderNoMatch(diets, allergies);
+    return;
+  }
+
+  renderResults({ people, days, budget, diets, allergies, scale, chosenBySlot, slots });
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+function renderNoMatch(diets, allergies) {
+  document.getElementById("results").classList.remove("hidden");
+  document.getElementById("mealPlan").innerHTML =
+    `<p style="color:var(--red)">😕 No recipes match every restriction
+     (${[...diets, ...allergies].join(", ") || "none"}). Try removing one.</p>`;
+  document.getElementById("budgetBox").innerHTML = "";
+  document.querySelector("#groceryTable tbody").innerHTML = "";
+  document.getElementById("groceryTotal").textContent = "";
+  document.getElementById("subsBox").innerHTML = "";
+}
+
+// Ingredient costs are stored as USD per-serving estimates; convert to INR.
+const INR_RATE = 83;
+function money(n) { return "₹" + Math.round(n * INR_RATE).toLocaleString("en-IN"); }
+
+function renderResults(ctx) {
+  const { people, days, budget, diets, allergies, scale, chosenBySlot, slots } = ctx;
+  document.getElementById("results").classList.remove("hidden");
+  document.getElementById("planSummary").textContent =
+    `· ${people} ${people>1?"people":"person"} · ${days} day${days>1?"s":""}` +
+    (diets.length ? ` · ${diets.join(", ")}` : "");
+
+  // ---- Meal plan cards (with checkable to-do steps) ----
+  const mp = document.getElementById("mealPlan");
+  mp.innerHTML = "";
+  for (let day = 0; day < days; day++) {
+    slots.forEach(slot => {
+      const r = chosenBySlot[slot][day];
+      const el = document.createElement("div");
+      el.className = "meal";
+      const steps = r.steps.map((s,i) =>
+        `<li><input type="checkbox" id="s${day}${slot}${i}">
+             <label for="s${day}${slot}${i}">${s}</label></li>`).join("");
+      el.innerHTML = `
+        <div class="head">
+          <div class="slot">Day ${day+1} · ${slot}</div>
+          <div class="name">${r.name}</div>
+        </div>
+        <div class="body">
+          <div class="meta">⏱ ${r.time} · serves ${people}</div>
+          <ul class="todo">${steps}</ul>
+        </div>`;
+      // strike-through behaviour
+      el.querySelectorAll(".todo input").forEach(cb =>
+        cb.addEventListener("change", () =>
+          cb.nextElementSibling.classList.toggle("done", cb.checked)));
+      mp.appendChild(el);
+    });
+  }
+
+  // ---- Aggregate grocery list ----
+  const agg = {}; // name -> {qty, unit, cost}
+  for (let day = 0; day < days; day++) {
+    slots.forEach(slot => {
+      const r = chosenBySlot[slot][day];
+      r.ing.forEach(([name, qty, unit, cost]) => {
+        if (!agg[name]) agg[name] = { qty:0, unit, cost:0 };
+        agg[name].qty  += qty * scale;
+        agg[name].cost += cost * scale;
+      });
+    });
+  }
+
+  const list = document.getElementById("groceryList");
+  list.innerHTML = "";
+  let total = 0;
+  const names = Object.keys(agg).sort();
+
+  const updateProgress = () => {
+    const done = list.querySelectorAll("input:checked").length;
+    document.getElementById("groceryProgress").textContent = `${done} / ${names.length} collected`;
+  };
+
+  names.forEach(name => {
+    const g = agg[name];
+    total += g.cost;
+    const qtyText = Number.isInteger(g.qty) ? g.qty : g.qty.toFixed(2);
+    const item = document.createElement("label");
+    item.className = "grocery-item";
+    item.innerHTML = `
+      <input type="checkbox">
+      <span class="gi-name">${name}</span>
+      <span class="gi-qty">${qtyText} ${g.unit}</span>`;
+    const cb = item.querySelector("input");
+    cb.addEventListener("change", () => {
+      item.classList.toggle("checked", cb.checked);
+      updateProgress();
+    });
+    list.appendChild(item);
+  });
+
+  updateProgress();
+  document.getElementById("groceryCount").textContent = `${names.length} items`;
+  document.getElementById("groceryTotal").textContent = money(total);
+
+  // ---- Budget feasibility ----
+  renderBudget(budget, total, days, people);
+
+  // ---- Substitutions ----
+  renderSubs(agg, diets);
+}
+
+function renderBudget(budget, total, days, people) {
+  const box = document.getElementById("budgetBox");
+  const pct = budget > 0 ? Math.min(100, (total / budget) * 100) : 100;
+  const over = total > budget;
+  const diff = Math.abs(budget - total);
+  const perDay = total / days;
+  const perPersonDay = perDay / people;
+
+  let tips = "";
+  if (over) {
+    tips = `
+      <ul class="tips">
+        <li>You're <strong>${money(diff)}</strong> over budget. Try the cost-cutting swaps below.</li>
+        <li>Swap salmon/chicken for beans, lentils or tofu to save the most.</li>
+        <li>Buy frozen produce and store-brand staples (rice, oats, beans).</li>
+        <li>Reduce the plan to fewer days or fewer people to fit.</li>
+      </ul>`;
+  } else {
+    tips = `
+      <ul class="tips">
+        <li>✅ This plan fits! You have <strong>${money(diff)}</strong> to spare.</li>
+        <li>Spare room for a treat, extra snacks, or pantry restocking.</li>
+      </ul>`;
+  }
+
+  box.innerHTML = `
+    <div class="budget-banner ${over ? "over" : "ok"}">
+      <span class="big">${over ? "⚠️" : "✅"}</span>
+      <div>
+        <div>${over ? "Over budget" : "Within budget"} —
+          estimated ${money(total)} of ${money(budget)}</div>
+        <div class="muted" style="color:inherit;opacity:.85">
+          ≈ ${money(perDay)}/day · ${money(perPersonDay)}/person/day</div>
+      </div>
+    </div>
+    <div class="bar"><span class="${over?"over":""}" style="width:${pct}%"></span></div>
+    <div class="muted">${pct.toFixed(0)}% of budget used</div>
+    ${tips}`;
+}
+
+function renderSubs(agg, diets) {
+  const box = document.getElementById("subsBox");
+  const usedNames = new Set(Object.keys(agg));
+  const shown = [];
+
+  SUB_RULES.forEach(rule => {
+    if (!usedNames.has(rule.ingredient)) return;
+    const required = rule.when.length === 0
+      ? true // cost-saving suggestion, always relevant
+      : rule.when.some(w => diets.includes(w));
+    if (required) {
+      const reason = rule.when.length && rule.when.some(w => diets.includes(w))
+        ? "Required by your diet" : "Cost-saver";
+      shown.push(`
+        <div class="sub">
+          <span class="from">${rule.ingredient}</span>
+          <span class="arrow">→</span>
+          <span class="to">${rule.to}</span>
+          <span class="pill">${reason}</span>
+          <div class="why">${rule.why}</div>
+        </div>`);
+    }
+  });
+
+  box.innerHTML = shown.length
+    ? shown.join("")
+    : `<p class="muted">No substitutions needed — your ingredients already fit your restrictions and budget well. 👍</p>`;
+}
+
+/* =========================================================
+   WIRE UP
+   ========================================================= */
+document.getElementById("planForm").addEventListener("submit", e => {
+  e.preventDefault();
+  buildPlan();
+  document.getElementById("results").scrollIntoView({ behavior:"smooth" });
+});
+</script>
+</body>
+</html>
